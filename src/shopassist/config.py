@@ -1,13 +1,20 @@
 import os
 
 from dotenv import load_dotenv
-from langchain.chat_models import init_chat_model
-from langchain_core.language_models import BaseChatModel
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
-load_dotenv()  # pulls OPENAI_API_KEY (and optional SHOPASSIST_MODEL) from .env
+load_dotenv()  # loads OPENAI_API_KEY, MODEL, FAST_MODEL, EMBED_MODEL from .env
+
+# ChatOpenAI / OpenAIEmbeddings read OPENAI_API_KEY from the environment themselves.
 
 
-def get_model() -> BaseChatModel:
-    """Single place the app gets its chat model from."""
-    # "provider:model" string lets init_chat_model pick the right integration class.
-    return init_chat_model(os.getenv("SHOPASSIST_MODEL", "openai:gpt-5-mini"))
+def get_model(fast: bool = False) -> ChatOpenAI:
+    """Chat model. fast=True gives a cheaper model for simple jobs (routing, grading)."""
+    if fast:
+        return ChatOpenAI(model=os.getenv("FAST_MODEL", "gpt-5-nano"))
+    return ChatOpenAI(model=os.getenv("MODEL", "gpt-5-mini"))
+
+
+def get_embeddings() -> OpenAIEmbeddings:
+    """Embedding model for the policy vector store."""
+    return OpenAIEmbeddings(model=os.getenv("EMBED_MODEL", "text-embedding-3-small"))
