@@ -1,7 +1,9 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "shopassist": "./src/shopassist/graph.py:graph"
+    "shopassist": "./src/shopassist/graph.py:graph",
+    "knowledge": "./src/shopassist/agents/knowledge.py:graph",
+    "orders": "./src/shopassist/agents/orders.py:graph"
   },
   "env": ".env"
 }

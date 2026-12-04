@@ -5,3 +5,5 @@ __pycache__/
 .pytest_cache/
 .langgraph_api/
 checkpoints.sqlite*
+data/chroma/
+data/shop.db
