@@ -18,7 +18,8 @@ class State(TypedDict, total=False):
     # Plain fields (no reducer) -> last write wins.
     customer_id: str | None  # set once the customer identifies themselves
     verified: bool  # True after identity check (order # + email/ZIP, per privacy policy)
-    intent: str | None  # e.g. "refund", "shipping"; set by a router later
+    intent: str | None  # primary intent of the latest message, set by the router
+    tasks: list[dict]  # router output: [{"intent": ..., "question": ...}], one per intent
     summary: str  # rolling summary of older turns, to keep the prompt short later
 
 # total=False: keys are optional, so callers can start a thread with only messages.

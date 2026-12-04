@@ -47,12 +47,20 @@ def _not_found(order_id: str) -> dict:
 
 
 @mcp.tool()
-def get_customer(email: str, ctx: Context) -> dict:
-    """Get the signed-in customer's profile, confirming it matches the given email."""
-    if not (cid := _customer_id(ctx)):
-        return NOT_VERIFIED
-    rows = _rows("SELECT id, name, email, zip FROM customers WHERE id = ? AND lower(email) = lower(?)", cid, email)
-    return rows[0] if rows else {"error": "That email doesn't match this customer's account."}
+def get_customer(email: str, ctx: Context, order_id: str = "", zip: str = "") -> dict:
+    """Get a customer profile by email. Unverified callers must also give a matching order_id or zip."""
+    mismatch = {"error": "Those details don't match our records."}
+    rows = _rows("SELECT id, name, email, zip FROM customers WHERE lower(email) = lower(?)", email.strip())
+    if not rows:
+        return mismatch  # same message as a wrong proof: can't probe which emails exist
+    customer = rows[0]
+    if cid := _customer_id(ctx):  # already verified caller: may only see themselves
+        return customer if customer["id"] == cid else mismatch
+    # Unverified caller (the verify step): email alone isn't proof; need an order or ZIP.
+    owns_order = bool(order_id) and _own_order(order_id.strip(), customer["id"]) is not None
+    if owns_order or (zip and zip.strip() == customer["zip"]):
+        return customer
+    return mismatch
 
 
 @mcp.tool()

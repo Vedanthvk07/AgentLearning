@@ -1,45 +1,12 @@
 import asyncio
-import os
-import socket
-import subprocess
-import sys
-import time
-from pathlib import Path
 
-import pytest
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 
+from conftest import needs_key
 from shopassist.agents.orders import make_orders_agent
 
-ROOT = Path(__file__).resolve().parents[1]
 TRACKING_1007 = "1Z999AA10000007"  # belongs to C002
-
-
-@pytest.fixture(scope="module")
-def mcp_url(tmp_path_factory):
-    """Seed a temp DB and run the real MCP server on a free port for this module."""
-    db = tmp_path_factory.mktemp("shop") / "shop.db"
-    subprocess.run([sys.executable, ROOT / "scripts/seed_db.py", "--db", db], check=True, capture_output=True)
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    env = {**os.environ, "SHOP_DB": str(db), "ORDERS_MCP_PORT": str(port)}
-    proc = subprocess.Popen([sys.executable, ROOT / "servers/orders_mcp.py"], env=env,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    deadline = time.time() + 20
-    while time.time() < deadline:
-        try:
-            socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
-            break
-        except OSError:
-            time.sleep(0.2)
-    else:
-        proc.kill()
-        pytest.fail("MCP server did not start")
-    yield f"http://127.0.0.1:{port}/mcp"
-    proc.kill()
-    proc.wait()
 
 
 class FakeToolModel(GenericFakeChatModel):
@@ -92,9 +59,6 @@ def test_cancel_only_while_processing(mcp_url):
 
 
 # ---------- live LLM ----------
-
-needs_key = pytest.mark.skipif(not os.getenv("OPENAI_API_KEY"), reason="OPENAI_API_KEY not set")
-
 
 def ask(url, customer_id, question):
     async def run():
